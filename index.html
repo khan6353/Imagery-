@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Modern AI Image Creator</title>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <!-- Telegram Web App integration -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-color: #101010;
+      --primary-color: #0d9488; /* Teal */
+      --primary-hover-color: #0f766e;
+      --secondary-color: #5855d6; /* Indigo */
+      --text-color: #e5e7eb;
+      --text-color-dark: #9ca3af;
+      --card-bg-color: rgba(31, 41, 55, 0.5);
+      --border-color: rgba(107, 114, 128, 0.3);
+      --success-color: #22c55e;
+      --success-hover-color: #16a34a;
+      --error-color: #ef4444;
+      --font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+
+    body {
+      font-family: var(--font-family);
+      background-color: var(--bg-color);
+      background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.05) 1px, transparent 0);
+      background-size: 20px 20px;
+      color: var(--text-color);
+      padding: 20px;
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    .main-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+    
+    @media (min-width: 992px) {
+      .main-container {
+        grid-template-columns: 400px 1fr;
+      }
+    }
+
+    .header {
+      grid-column: 1 / -1;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .header h2 {
+      font-size: 2.25rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, var(--primary-color), #67e8f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 20px;
+    }
+
+    .control-panel, .display-panel {
+        background: var(--card-bg-color);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    }
+    
+    .panel-section {
+        margin-bottom: 24px;
+    }
+    
+    .panel-section h3 {
+        margin-top: 0;
+        margin-bottom: 16px;
+        color: var(--text-color);
+        font-weight: 500;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 8px;
+    }
+
+    .model-selector {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .model-card {
+      background: rgba(0,0,0,0.2);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 16px;
+      cursor: pointer;
+      transition: background-color 0.3s, border-color 0.3s;
+      text-align: center;
+    }
+    .model-card:hover {
+      background-color: rgba(255,255,255,0.1);
+    }
+    .model-card.selected {
+      border-color: var(--primary-color);
+      background-color: rgba(13, 148, 136, 0.2);
+    }
+    .model-card .name { font-weight: 500; }
+    .model-card .desc { font-size: 0.8rem; color: var(--text-color-dark); margin-top: 4px;}
+
+    #prompt {
+      width: 100%;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+      background: rgba(0,0,0,0.3);
+      color: var(--text-color);
+      font-size: 1rem;
+      box-sizing: border-box;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    #prompt:focus {
+        outline: none;
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.5);
+    }
+
+    .advanced-options {
+      display: none;
+      grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+      animation: fadeIn 0.5s;
+    }
+    .advanced-options.visible { display: grid; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.875rem;
+      color: var(--text-color-dark);
+    }
+    input[type="number"] {
+       width: 100%;
+       padding: 10px;
+       border-radius: 8px;
+       border: 1px solid var(--border-color);
+       background: rgba(0,0,0,0.3);
+       color: var(--text-color);
+       box-sizing: border-box;
+    }
+
+    #generateBtn {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary-color);
+      color: #fff;
+      font-size: 1.125rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.3s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    #generateBtn:hover { background: var(--primary-hover-color); }
+    #generateBtn:active { transform: scale(0.98); }
+    #generateBtn:disabled {
+        background-color: #3f3f46;
+        cursor: not-allowed;
+        opacity: 0.7;
+    }
+
+    #result-container {
+      border-radius: 12px;
+      min-height: 400px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      background: rgba(0,0,0,0.2);
+      border: 1px dashed var(--border-color);
+      transition: border-color 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    #result-container img {
+      max-width: 100%;
+      max-height: 70vh;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+    .placeholder-text { color: var(--text-color-dark); text-align: center; padding: 20px;}
+    
+    .loader { width: 60px; height: 60px; }
+    .loader path { stroke: var(--primary-color); }
+
+    #action-buttons {
+        display: none;
+        flex-direction: column;
+        gap: 16px;
+        animation: fadeIn 0.5s;
+    }
+    #downloadBtn {
+      width: 100%; padding: 14px; border: none; border-radius: 10px; color: #fff;
+      font-size: 1rem; font-weight: 500; cursor: pointer; transition: background-color 0.3s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      background-color: var(--success-color);
+    }
+    #downloadBtn:hover { background-color: var(--success-hover-color); }
+
+    #share-options { text-align: center; }
+    #share-options p { margin: 0 0 12px 0; font-size: 0.9rem; color: var(--text-color-dark); }
+    .share-buttons-container { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .share-btn {
+        background: #27272a; border: 1px solid var(--border-color); border-radius: 50%;
+        width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+        color: var(--text-color); cursor: pointer; transition: background-color 0.3s, transform 0.2s;
+    }
+    .share-btn:hover { transform: translateY(-2px); }
+    .share-btn[data-platform="telegram"]:hover { background-color: #2AABEE; }
+    .share-btn[data-platform="whatsapp"]:hover { background-color: #25D366; }
+    .share-btn[data-platform="twitter"]:hover { background-color: #1DA1F2; }
+    .share-btn[data-platform="facebook"]:hover { background-color: #1877F2; }
+    .share-btn[data-platform="copy"]:hover { background-color: #6b7280; }
+
+    .gallery-header { display: flex; justify-content: space-between; align-items: center; }
+    #clearGalleryBtn {
+        background: none; border: 1px solid var(--border-color); color: var(--text-color-dark);
+        padding: 6px 12px; border-radius: 8px; cursor: pointer; transition: color 0.3s, background-color 0.3s;
+    }
+    #clearGalleryBtn:hover { background-color: var(--error-color); color: #fff; border-color: var(--error-color); }
+    
+    #gallery-container {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+        gap: 12px; margin-top: 16px;
+    }
+    .gallery-thumbnail {
+        width: 100%; aspect-ratio: 1 / 1; border-radius: 8px; cursor: pointer;
+        object-fit: cover; transition: transform 0.2s, box-shadow 0.2s; border: 2px solid transparent;
+    }
+    .gallery-thumbnail:hover { transform: scale(1.05); box-shadow: 0 0 15px rgba(13, 148, 136, 0.5); }
+    
+    .toast {
+        position: fixed; bottom: -100px; left: 50%; transform: translateX(-50%);
+        padding: 12px 20px; border-radius: 8px; color: #fff; font-size: 0.9rem; z-index: 1000;
+        opacity: 0; visibility: hidden; transition: all 0.5s ease-in-out;
+    }
+    .toast.show { opacity: 1; visibility: visible; bottom: 20px; }
+    .toast.error { background-color: var(--error-color); }
+    .toast.info { background-color: var(--primary-color); }
+
+    /* Advertisement Container Styles */
+    .ad-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 20px auto;
+        background: rgba(0,0,0,0.2);
+        border: 1px dashed var(--border-color);
+        border-radius: 12px;
+    }
+    .ad-banner { min-height: 60px; width: 100%; max-width: 468px; }
+    .ad-rectangle { min-height: 250px; width: 100%; max-width: 300px; }
+  </style>
+</head>
+<body>
+
+  <div class="main-container">
+    <header class="header">
+        <h2>AI Image Creator</h2>
+        <!-- Advertisement Slot: Banner -->
+        <div class="ad-container ad-banner">
+            <script type="text/javascript">
+                atOptions = { 'key' : 'f19815af70558b96ced94435142e5665', 'format' : 'iframe', 'height' : 60, 'width' : 468, 'params' : {} };
+            </script>
+            <script type="text/javascript" src="//www.highperformanceformat.com/f19815af70558b96ced94435142e5665/invoke.js"></script>
+        </div>
+    </header>
+
+    <!-- Left Column: Controls -->
+    <div class="control-panel">
+      <section class="panel-section">
+          <h3>1. Choose Model</h3>
+          <div class="model-selector">
+              <div class="model-card selected" data-model="pollinations"><span class="name">Pollinations AI</span><span class="desc">Artistic & Creative</span></div>
+              <div class="model-card" data-model="dalle-mini"><span class="name">DALL-E Mini</span><span class="desc">Abstract & Quirky</span></div>
+          </div>
+      </section>
+      
+      <section class="panel-section">
+          <h3>2. Describe Your Image</h3>
+          <textarea id="prompt" rows="3" placeholder="A cinematic shot of a raccoon astronaut..."></textarea>
+      </section>
+      
+      <section class="panel-section" id="advanced-section">
+          <h3>3. Fine-Tune (Optional)</h3>
+          <div class="advanced-options" id="advanced-options">
+            <div><label for="width">Width</label><input id="width" type="number" value="1024" min="64" max="2048" step="8" /></div>
+            <div><label for="height">Height</label><input id="height" type="number" value="1024" min="64" max="2048" step="8"/></div>
+            <div><label for="seed">Seed</label><input id="seed" type="number" placeholder="Random" /></div>
+          </div>
+      </section>
+
+      <button id="generateBtn">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path><path d="M5 3v4"></path><path d="M19 17v4"></path><path d="M3 5h4"></path><path d="M17 19h4"></path></svg>
+        Generate
+      </button>
+      
+      <!-- Advertisement Slot: Rectangle -->
+      <div class="ad-container ad-rectangle">
+        <script type="text/javascript">
+            atOptions = { 'key' : 'f474876c48858a987271ce50fc97ba9a', 'format' : 'iframe', 'height' : 250, 'width' : 300, 'params' : {} };
+        </script>
+        <script type="text/javascript" src="//www.highperformanceformat.com/f474876c48858a987271ce50fc97ba9a/invoke.js"></script>
+      </div>
+    </div>
+
+    <!-- Right Column: Display & Gallery -->
+    <div class="display-panel">
+        <div id="result-container">
+          <p class="placeholder-text">Your generated image will appear here.</p>
+        </div>
+        
+        <div id="action-buttons">
+            <button id="downloadBtn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                Download Image
+            </button>
+            <div id="share-options">
+                <p>Share this creation</p>
+                <div class="share-buttons-container"></div>
+            </div>
+        </div>
+
+        <section class="panel-section" style="margin-top: 24px;">
+            <div class="gallery-header">
+                <h3>Your Creations</h3>
+                <button id="clearGalleryBtn" title="Clear all images from gallery">Clear All</button>
+            </div>
+            <div id="gallery-container">
+                <p class="placeholder-text" style="font-size: 0.9rem;">No creations yet. Start generating!</p>
+            </div>
+        </section>
+        
+        <!-- Advertisement Slot: Container for specific ID -->
+        <div id="container-4b8431ddef08bd67c1fd6ad77a9bc469"></div>
+    </div>
+  </div>
+  
+  <div id="toast" class="toast"></div>
+
+  <!-- Application Logic Script -->
+  <script>
+    // Initialize Telegram Web App if available
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+    }
+
+    // --- DOM ELEMENT REFERENCES ---
+    const elements = {
+        prompt: document.getElementById("prompt"),
+        advancedOptions: document.getElementById("advanced-options"),
+        advancedSection: document.getElementById("advanced-section"),
+        width: document.getElementById("width"),
+        height: document.getElementById("height"),
+        seed: document.getElementById("seed"),
+        generateBtn: document.getElementById("generateBtn"),
+        resultContainer: document.getElementById("result-container"),
+        actionButtons: document.getElementById("action-buttons"),
+        downloadBtn: document.getElementById("downloadBtn"),
+        shareButtonsContainer: document.querySelector(".share-buttons-container"),
+        galleryContainer: document.getElementById("gallery-container"),
+        clearGalleryBtn: document.getElementById("clearGalleryBtn"),
+        modelSelector: document.querySelector('.model-selector'),
+        toast: document.getElementById("toast")
+    };
+
+    // --- APPLICATION STATE & CONFIGURATION ---
+    const state = { 
+        currentImageUrl: "", 
+        gallery: [], 
+        selectedModel: "pollinations",
+        isGenerating: false
+    };
+    
+    const config = {
+        websiteUrl: "https://your-website.com", // Replace with your actual URL after deployment
+        websiteName: "AI Image Creator",
+        maxGalleryItems: 30
+    };
+
+    const modelPlaceholders = {
+        "pollinations": "A hyperrealistic portrait of a cyborg philosopher in a neon-lit city",
+        "dalle-mini": "A stained glass window depicting a hamburger on the moon"
+    };
+    
+    // --- UI UPDATE FUNCTIONS ---
+
+    /**
+     * Shows a loading spinner and disables the generate button.
+     */
+    function showLoader() {
+        state.isGenerating = true;
+        elements.resultContainer.innerHTML = `<svg class="loader" viewBox="0 0 100 100"><g fill="none" stroke-width="8" stroke-linecap="round"><path d="M24 50a26 26 0 0 0 52 0q0-26-52 0" stroke-dasharray="81.68 81.68"><animateTransform attributeName="transform" type="rotate" from="0 50 50" to="360 50 50" dur="1s" repeatCount="indefinite" /></path></g></svg>`;
+        elements.actionButtons.style.display = "none";
+        elements.generateBtn.disabled = true;
+        elements.generateBtn.textContent = 'Generating...';
+    }
+
+    /**
+     * Hides the loader and re-enables the generate button.
+     */
+    function hideLoader() {
+        state.isGenerating = false;
+        elements.generateBtn.disabled = false;
+        const originalButtonContent = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path><path d="M5 3v4"></path><path d="M19 17v4"></path><path d="M3 5h4"></path><path d="M17 19h4"></path></svg> Generate`;
+        elements.generateBtn.innerHTML = originalButtonContent;
+    }
+
+    /**
+     * Displays an error message in the result container and shows a toast notification.
+     * @param {string} message - The error message to display.
+     */
+    function displayError(message) {
+        elements.resultContainer.innerHTML = `<p class="placeholder-text">${message}</p>`;
+        hideLoader();
+        showToast(message, 'error');
+    }
+
+    /**
+     * Creates and displays an image from a URL, handling load and error events.
+     * @param {string} url - The URL of the image to display.
+     */
+    function displayImage(url) {
+        const img = new Image();
+        img.src = url;
+        
+        img.onload = () => {
+            elements.resultContainer.innerHTML = '';
+            elements.resultContainer.appendChild(img);
+            elements.actionButtons.style.display = "flex";
+            state.currentImageUrl = url;
+            hideLoader();
+            renderShareButtons();
+        };
+
+        img.onerror = () => {
+            displayError("Failed to load image. The AI service might be down or refused the prompt.");
+        };
+    }
+
+    /**
+     * Shows a toast notification at the bottom of the screen.
+     * @param {string} message - The message for the toast.
+     * @param {'info' | 'error'} type - The type of toast (info or error).
+     */
+    function showToast(message, type = 'info') {
+        elements.toast.textContent = message;
+        elements.toast.className = `toast show ${type}`;
+        setTimeout(() => {
+            elements.toast.className = 'toast';
+        }, 3000);
+    }
+    
+    // --- CORE LOGIC FUNCTIONS ---
+
+    /**
+     * Main function to generate an image based on user input.
+     */
+    async function handleGenerateClick() {
+        if (state.isGenerating) return;
+
+        const prompt = elements.prompt.value.trim();
+        if (!prompt) {
+            showToast("Please enter a prompt to generate an image.", "error");
+            return;
+        }
+        
+        showLoader();
+
+        const width = elements.width.value;
+        const height = elements.height.value;
+        const seed = elements.seed.value || Math.floor(Math.random() * 1_000_000);
+        const encodedPrompt = encodeURIComponent(prompt);
+        
+        let apiUrl = "";
+        switch (state.selectedModel) {
+            case "dalle-mini":
+                apiUrl = `https://image.pollinations.ai/prompt/dalle-mini/${encodedPrompt}`;
+                break;
+            case "pollinations":
+            default:
+                apiUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=${width}&height=${height}&seed=${seed}`;
+                break;
+        }
+        
+        try {
+            // The API directly returns an image, so we use its URL.
+            // A fetch test could be added here, but it might be blocked by CORS.
+            // We let displayImage handle the load/error events directly.
+            displayImage(apiUrl);
+            
+            const generationData = { 
+                url: apiUrl, 
+                prompt, 
+                model: state.selectedModel, 
+                width, 
+                height, 
+                seed, 
+                timestamp: new Date().getTime() 
+            };
+            addToGallery(generationData);
+
+        } catch (error) {
+            console.error("Generation Error:", error);
+            displayError("An unexpected error occurred. Please check the console for details.");
+        }
+    }
+    
+    /**
+     * Handles downloading the currently displayed image.
+     * Tries to fetch and create a blob link, falls back to user instruction on CORS failure.
+     */
+    async function handleDownloadClick() {
+        if (!state.currentImageUrl) return;
+        
+        try {
+            // Using a proxy is the best way to bypass CORS, but for a static site,
+            // we try a direct fetch and handle the likely failure.
+            const response = await fetch(state.currentImageUrl);
+            if (!response.ok) {
+                throw new Error('Network response was not ok.');
+            }
+            const blob = await response.blob();
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            const fileName = (elements.prompt.value.substring(0, 30).replace(/\s/g, '_') || "ai-generated-image");
+            link.download = `${fileName}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+            showToast("Download started!", "info");
+        } catch (error) {
+            console.error("Download failed due to CORS or network error:", error);
+            showToast("Auto-download failed. Please right-click the image and 'Save Image As...'", "error");
+            // As a fallback, open the image in a new tab
+            window.open(state.currentImageUrl, '_blank');
+        }
+    }
+
+    // --- GALLERY MANAGEMENT ---
+
+    function addToGallery(data) {
+        state.gallery.unshift(data);
+        if (state.gallery.length > config.maxGalleryItems) {
+            state.gallery.pop();
+        }
+        saveGalleryToLocalStorage();
+        renderGallery();
+    }
+
+    function renderGallery() {
+        if (state.gallery.length === 0) {
+            elements.galleryContainer.innerHTML = '<p class="placeholder-text" style="font-size: 0.9rem;">No creations yet. Start generating!</p>';
+            elements.clearGalleryBtn.style.display = 'none';
+            return;
+        }
+        
+        elements.galleryContainer.innerHTML = '';
+        elements.clearGalleryBtn.style.display = 'block';
+
+        state.gallery.forEach(item => {
+            const thumb = new Image();
+            thumb.src = item.url;
+            thumb.className = "gallery-thumbnail";
+            thumb.title = `Prompt: ${item.prompt}`;
+            thumb.alt = item.prompt;
+            thumb.loading = 'lazy'; // Improve performance by lazy loading images
+            
+            thumb.onclick = () => {
+                displayImage(item.url);
+                elements.prompt.value = item.prompt;
+                elements.width.value = item.width;
+                elements.height.value = item.height;
+                elements.seed.value = item.seed;
+                selectModel(item.model);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+            elements.galleryContainer.appendChild(thumb);
+        });
+    }
+
+    function saveGalleryToLocalStorage() {
+        localStorage.setItem('aiImageGallery', JSON.stringify(state.gallery));
+    }
+
+    function loadGalleryFromLocalStorage() {
+        const savedGallery = localStorage.getItem('aiImageGallery');
+        if (savedGallery) {
+            state.gallery = JSON.parse(savedGallery);
+            renderGallery();
+        }
+    }
+    
+    function handleClearGallery() {
+        if (confirm('Are you sure you want to delete all your creations? This cannot be undone.')) {
+            state.gallery = [];
+            saveGalleryToLocalStorage();
+            renderGallery();
+            showToast('Gallery cleared!', 'info');
+        }
+    }
+
+    // --- MODEL SELECTION & UI ---
+
+    function selectModel(modelName) {
+        state.selectedModel = modelName;
+        document.querySelectorAll('.model-card').forEach(card => {
+            card.classList.toggle('selected', card.dataset.model === modelName);
+        });
+        updateUIForModel();
+    }
+
+    function updateUIForModel() {
+        const isPollinations = state.selectedModel === "pollinations";
+        elements.advancedSection.style.display = isPollinations ? 'block' : 'none';
+        elements.advancedOptions.classList.toggle('visible', isPollinations);
+        elements.prompt.placeholder = modelPlaceholders[state.selectedModel] || "Enter your creative prompt...";
+    }
+    
+    // --- SHARING LOGIC ---
+
+    function copyImageLink() {
+        try {
+            navigator.clipboard.writeText(state.currentImageUrl);
+            showToast('Image link copied to clipboard!', 'info');
+        } catch (err) {
+            showToast('Could not copy link.', 'error');
+        }
+    }
+    
+    async function shareImageNative() {
+        const promptText = `Created with ${config.websiteName}: "${elements.prompt.value || 'AI Generated Image'}"`;
+        try {
+            // Fetch the image to share it as a file
+            const response = await fetch(state.currentImageUrl);
+            if (!response.ok) throw new Error('Image fetch failed');
+            const blob = await response.blob();
+            const file = new File([blob], "ai-image.png", { type: blob.type });
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({
+                    files: [file],
+                    title: promptText,
+                    text: `${promptText}\n\n${config.websiteUrl}`,
+                    url: config.websiteUrl
+                });
+            } else {
+                throw new Error("Cannot share files, falling back to URL sharing.");
+            }
+        } catch (error) {
+            // Fallback for when file sharing is not supported or fails
+            if (navigator.share) {
+                await navigator.share({
+                    title: promptText,
+                    text: `${promptText}\n\nSee the image here: ${state.currentImageUrl}`,
+                    url: config.websiteUrl
+                });
+            } else {
+                copyImageLink();
+            }
+        }
+    }
+
+    function renderShareButtons() {
+        elements.shareButtonsContainer.innerHTML = '';
+        const promptText = `Check out this image I created with ${config.websiteName}: "${elements.prompt.value || 'AI Generated Image'}"`;
+        const encodedText = encodeURIComponent(promptText);
+        const encodedUrl = encodeURIComponent(config.websiteUrl);
+        
+        // Native Share Button (if supported)
+        if (navigator.share) {
+            const shareBtn = document.createElement('button');
+            shareBtn.className = 'share-btn';
+            shareBtn.dataset.platform = 'native';
+            shareBtn.title = 'Share';
+            shareBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg>';
+            shareBtn.onclick = (e) => { e.preventDefault(); shareImageNative(); };
+            elements.shareButtonsContainer.appendChild(shareBtn);
+        }
+
+        // Fallback/Standard Share Buttons
+        const platforms = [
+            { platform: 'telegram', icon: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M15,12.4,12.5,14.9c-.2.2-.5.2-.7,0L9,12.4,3.1,13.8c-.4.1-.7-.3-.5-.7L6.8,4.2c.2-.5.8-.5,1,0l9.1,9.1c.4.4.1.9-.4.8Z"/></svg>', url: `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}` },
+            { platform: 'whatsapp', icon: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21h.01c5.46 0 9.91-4.45 9.91-9.91s-4.45-9.91-9.91-9.91zM17.47 14.38c-.2-.1-1.18-.58-1.36-.65-.18-.07-.31-.1-.44.1-.13.2-.52.65-.63.78-.12.13-.24.15-.44.05-.2-.1-.85-.31-1.62-.99-.6-.52-1-1.17-1.12-1.37-.12-.2-.02-.31.08-.41.09-.09.2-.23.3-.34.1-.12.13-.2.2-.34.07-.13.04-.25 0-.34-.03-.1-.44-1.06-.6-1.45-.16-.39-.32-.33-.44-.34-.11-.01-.24-.01-.37-.01s-.34.05-.52.25c-.18.2-.69.67-.69 1.63s.71 1.89.81 2.04c.1.15 1.39 2.12 3.36 2.96.47.2.83.31 1.12.4.52.15.99.13 1.36.08.4-.05 1.18-.48 1.34-.94s.16-.88.11-1c-.05-.11-.18-.18-.38-.28z"/></svg>', url: `https://api.whatsapp.com/send?text=${encodedText}%20${encodedUrl}` },
+            { platform: 'twitter', icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M23.643 4.937c-.835.37-1.732.62-2.675.733a4.67 4.67 0 0 0 2.048-2.578 9.3 9.3 0 0 1-2.958 1.13 4.66 4.66 0 0 0-7.938 4.25 13.229 13.229 0 0 1-9.602-4.868 4.66 4.66 0 0 0 1.447 6.212 4.65 4.65 0 0 1-2.11-.583v.06a4.66 4.66 0 0 0 3.737 4.566 4.69 4.69 0 0 1-2.104.08 4.66 4.66 0 0 0 4.352 3.234 9.35 9.35 0 0 1-5.786 1.995 9.5 9.5 0 0 1-1.112-.065 13.17 13.17 0 0 0 7.14 2.093c8.57 0 13.255-7.098 13.255-13.254 0-.2 0-.4-.015-.6a9.48 9.48 0 0 0 2.323-2.41z"/></svg>', url: `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodedText}&via=${config.websiteName}` },
+            { platform: 'copy', icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>', url: '#' }
+        ];
+
+        platforms.forEach(p => {
+            const btn = document.createElement('a');
+            btn.href = p.url; btn.className = 'share-btn'; btn.dataset.platform = p.platform;
+            btn.title = `Share on ${p.platform.charAt(0).toUpperCase() + p.platform.slice(1)}`;
+            btn.innerHTML = p.icon;
+            if (p.platform !== 'copy') { btn.target = '_blank'; btn.rel = 'noopener noreferrer';
+            } else { btn.onclick = (e) => { e.preventDefault(); copyImageLink(); }; }
+            elements.shareButtonsContainer.appendChild(btn);
+        });
+    }
+
+    // --- EVENT LISTENERS & INITIALIZATION ---
+    function initialize() {
+        elements.generateBtn.addEventListener('click', handleGenerateClick);
+        elements.downloadBtn.addEventListener('click', handleDownloadClick);
+        elements.clearGalleryBtn.addEventListener('click', handleClearGallery);
+        
+        elements.modelSelector.addEventListener('click', (e) => {
+            const card = e.target.closest('.model-card');
+            if (card) selectModel(card.dataset.model);
+        });
+        
+        elements.prompt.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleGenerateClick();
+            }
+        });
+        
+        updateUIForModel();
+        loadGalleryFromLocalStorage();
+    }
+    
+    // Run initialization logic after the DOM is fully loaded.
+    document.addEventListener('DOMContentLoaded', initialize);
+  </script>
+
+  <!-- Other Advertisement Scripts -->
+  <script type='text/javascript' src='//pl26690116.revenuecpmgate.com/75/d1/22/75d1226a81b04a9ec260d6376ea7ff2a.js'></script>
+  <script async="async" data-cfasync="false" src="//pl26706130.revenuecpmgate.com/4b8431ddef08bd67c1fd6ad77a9bc469/invoke.js"></script>
+
+</body>
+</html>
